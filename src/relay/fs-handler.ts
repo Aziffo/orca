@@ -73,6 +73,7 @@ export class FsHandler {
 
   private registerHandlers(): void {
     this.dispatcher.onRequest('fs.readDir', (p) => this.readDir(p))
+    this.dispatcher.onRequest('fs.browseDir', (p) => this.browseDir(p))
     this.dispatcher.onRequest('fs.readFile', (p) => this.readFile(p))
     this.dispatcher.onRequest('fs.readFileStream', (p, c) => this.readFileStream(p, c))
     this.dispatcher.onRequest('fs.tempDir', () => this.tempDir())
@@ -110,6 +111,27 @@ export class FsHandler {
       }
       return a.name.localeCompare(b.name)
     })
+  }
+
+  private async browseDir(params: Record<string, unknown>) {
+    const dirPath = expandTilde(params.dirPath as string)
+    const resolvedPath = await realpath(dirPath).catch(() => dirPath)
+    const entries = await readdir(resolvedPath, { withFileTypes: true })
+    const mapped = await Promise.all(
+      entries.map(async (entry) => ({
+        name: entry.name,
+        isDirectory: await isDirectoryEntry(resolvedPath, entry)
+      }))
+    )
+    return {
+      resolvedPath,
+      entries: mapped.sort((a, b) => {
+        if (a.isDirectory !== b.isDirectory) {
+          return a.isDirectory ? -1 : 1
+        }
+        return a.name.localeCompare(b.name)
+      })
+    }
   }
 
   private async readFile(params: Record<string, unknown>) {

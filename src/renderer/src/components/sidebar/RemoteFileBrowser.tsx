@@ -16,11 +16,17 @@ import {
   type DirEntry
 } from './remote-file-browser-helpers'
 
+type BrowseFn = (args: {
+  targetId: string
+  dirPath: string
+}) => Promise<{ resolvedPath: string; entries: DirEntry[] }>
+
 type RemoteFileBrowserProps = {
   targetId: string
   initialPath?: string
   onSelect: (path: string) => void
   onCancel: () => void
+  browseFn?: BrowseFn
 }
 
 const FILE_HINT_MS = 2000
@@ -41,7 +47,8 @@ export function RemoteFileBrowser({
   targetId,
   initialPath = '~',
   onSelect,
-  onCancel
+  onCancel,
+  browseFn
 }: RemoteFileBrowserProps): React.JSX.Element {
   const [resolvedPath, setResolvedPath] = useState('')
   const [entries, setEntries] = useState<DirEntry[]>([])
@@ -95,7 +102,9 @@ export function RemoteFileBrowser({
       if (cached) {
         return cached
       }
-      const result = await window.api.ssh.browseDir({ targetId, dirPath })
+      const result = browseFn
+        ? await browseFn({ targetId, dirPath })
+        : await window.api.ssh.browseDir({ targetId, dirPath })
       listingCacheRef.current.set(result.resolvedPath, result)
       // Also cache under the requested dirPath when it differs from the
       // server-resolved canonical path (e.g. `~`, `~/foo`, or a relative
@@ -106,7 +115,7 @@ export function RemoteFileBrowser({
       }
       return result
     },
-    [targetId]
+    [targetId, browseFn]
   )
 
   const loadDir = useCallback(

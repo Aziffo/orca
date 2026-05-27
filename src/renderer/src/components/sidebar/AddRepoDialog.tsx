@@ -93,6 +93,9 @@ const AddRepoDialog = React.memo(function AddRepoDialog() {
     createKind,
     createError,
     isCreating,
+    browsing,
+    setBrowsing,
+    browseRemoteFn,
     setCreateName,
     setCreateParent,
     setCreateKind,
@@ -677,6 +680,10 @@ const AddRepoDialog = React.memo(function AddRepoDialog() {
             createError={createError}
             isCreating={isCreating}
             manualParentEntry={isRuntimeEnvironmentActive}
+            browsing={isRuntimeEnvironmentActive ? browsing : undefined}
+            onBrowse={isRuntimeEnvironmentActive ? () => setBrowsing(true) : undefined}
+            onCancelBrowse={isRuntimeEnvironmentActive ? () => setBrowsing(false) : undefined}
+            browseFn={isRuntimeEnvironmentActive ? browseRemoteFn : undefined}
             onNameChange={(value) => {
               setCreateName(value)
               setCreateError(null)

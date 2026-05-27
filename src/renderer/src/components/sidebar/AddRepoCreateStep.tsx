@@ -7,13 +7,16 @@
 
 import React, { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Folder, GitBranch, Home, Pencil } from 'lucide-react'
+import { Folder, FolderOpen, GitBranch, Home, Pencil } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { activateAndRevealWorktree } from '@/lib/worktree-activation'
 import { callRuntimeRpc, getActiveRuntimeTarget } from '@/runtime/runtime-rpc-client'
+import { RemoteFileBrowser } from './RemoteFileBrowser'
+import type { DirEntry } from './remote-file-browser-helpers'
+import { KindCard } from './AddRepoKindCard'
 import { isGitRepoKind } from '../../../../shared/repo-kind'
 import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
 import type { Repo } from '../../../../shared/types'
@@ -33,6 +36,7 @@ export function useCreateRepo(
   const [createKind, setCreateKind] = useState<RepoKind>('git')
   const [createError, setCreateError] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
 
   // Why: monotonic ID so stale create callbacks can detect they were superseded
   // when the user clicks Back or closes the dialog mid-create. Mirrors the
@@ -46,13 +50,14 @@ export function useCreateRepo(
     setCreateKind('git')
     setCreateError(null)
     setIsCreating(false)
+    setBrowsing(false)
   }, [])
 
   const handlePickParent = useCallback(async () => {
     if (useAppStore.getState().settings?.activeRuntimeEnvironmentId?.trim()) {
-      // Why: the native folder picker returns a client-local path. Runtime
-      // project creation needs an explicit server parent path.
-      toast.error('Enter a server parent path.')
+      // Why: the Browse button in CreateStep handles remote folder selection.
+      // The native folder picker returns a client-local path, which is wrong
+      // for runtime project creation.
       return
     }
     const dir = await window.api.repos.pickDirectory()
@@ -173,12 +178,30 @@ export function useCreateRepo(
     setExistingWorkspaceSource
   ])
 
+  const browseRemoteFn = useCallback(
+    async (args: { targetId: string; dirPath: string }) => {
+      const envId = useAppStore.getState().settings?.activeRuntimeEnvironmentId
+      if (!envId) {
+        throw new Error('No runtime environment active')
+      }
+      return callRuntimeRpc<{ resolvedPath: string; entries: DirEntry[] }>(
+        { kind: 'environment', environmentId: envId },
+        'fs.browseDir',
+        { dirPath: args.dirPath }
+      )
+    },
+    []
+  )
+
   return {
     createName,
     createParent,
     createKind,
     createError,
     isCreating,
+    browsing,
+    setBrowsing,
+    browseRemoteFn,
     setCreateName,
     setCreateParent,
     setCreateKind,
@@ -191,78 +214,6 @@ export function useCreateRepo(
 
 // ── UI helpers ───────────────────────────────────────────────────────
 
-type KindCardProps = {
-  kind: RepoKind
-  selected: boolean
-  disabled: boolean
-  onSelect: () => void
-  onArrowNav: () => void
-  icon: React.ReactNode
-  title: string
-  caption: string
-}
-
-function KindCard({
-  kind,
-  selected,
-  disabled,
-  onSelect,
-  onArrowNav,
-  icon,
-  title,
-  caption
-}: KindCardProps): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      tabIndex={selected ? 0 : -1}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        // Why: WAI-ARIA radiogroup spec expects all four arrow keys to move
-        // selection. Left/Right handle the horizontal grid layout; Up/Down
-        // are added so vertical nav (e.g. screen-reader users, future layout
-        // changes) behaves the same.
-        if (
-          e.key === 'ArrowLeft' ||
-          e.key === 'ArrowRight' ||
-          e.key === 'ArrowUp' ||
-          e.key === 'ArrowDown'
-        ) {
-          e.preventDefault()
-          onArrowNav()
-        } else if (e.key === ' ' || e.key === 'Enter') {
-          e.preventDefault()
-          onSelect()
-        }
-      }}
-      disabled={disabled}
-      data-kind={kind}
-      className={`group relative flex items-center gap-3 rounded-md border px-3.5 py-3.5 text-left text-xs transition-colors cursor-pointer outline-none ${
-        selected ? 'border-foreground/30 bg-accent' : 'border-border hover:bg-accent/50'
-      } focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60`}
-    >
-      {/* Icon chip gives the glyph enough weight to sit balanced next to the title block. */}
-      <span
-        className={`shrink-0 inline-flex items-center justify-center size-8 rounded-md border transition-colors ${
-          selected
-            ? 'border-foreground/20 bg-background/60 text-foreground'
-            : 'border-border/70 bg-background/30 text-muted-foreground group-hover:text-foreground'
-        }`}
-      >
-        {icon}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[13px] font-medium leading-tight">{title}</span>
-        <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
-          {caption}
-        </span>
-      </span>
-    </button>
-  )
-}
-
 type CreateStepProps = {
   createName: string
   createParent: string
@@ -270,6 +221,13 @@ type CreateStepProps = {
   createError: string | null
   isCreating: boolean
   manualParentEntry?: boolean
+  browsing?: boolean
+  onBrowse?: () => void
+  onCancelBrowse?: () => void
+  browseFn?: (args: { targetId: string; dirPath: string }) => Promise<{
+    resolvedPath: string
+    entries: DirEntry[]
+  }>
   onNameChange: (value: string) => void
   onParentChange: (value: string) => void
   onKindChange: (kind: RepoKind) => void
@@ -284,6 +242,10 @@ export function CreateStep({
   createError,
   isCreating,
   manualParentEntry = false,
+  browsing,
+  onBrowse,
+  onCancelBrowse,
+  browseFn,
   onNameChange,
   onParentChange,
   onKindChange,
@@ -306,6 +268,29 @@ export function CreateStep({
 
   const trimmedName = createName.trim()
   const canSubmit = trimmedName.length > 0 && createParent.trim().length > 0 && !isCreating
+
+  if (browsing && browseFn && onCancelBrowse) {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Browse remote filesystem</DialogTitle>
+          <DialogDescription>
+            Navigate to a directory and click Select to choose it.
+          </DialogDescription>
+        </DialogHeader>
+        <RemoteFileBrowser
+          targetId="runtime"
+          initialPath={createParent || '~'}
+          browseFn={browseFn}
+          onSelect={(path) => {
+            onParentChange(path)
+            onCancelBrowse()
+          }}
+          onCancel={onCancelBrowse}
+        />
+      </>
+    )
+  }
 
   return (
     <>
@@ -371,20 +356,32 @@ export function CreateStep({
           />
         </div>
 
-        {/* Location. The local flow uses a folder picker; runtime servers need
-          manual server-path entry because the client cannot browse that filesystem yet. */}
+        {/* Location. The local flow uses a folder picker; runtime servers use
+          the RemoteFileBrowser via the Browse button alongside manual entry. */}
         <div className="space-y-1">
           <span className="text-[11px] font-medium text-muted-foreground block">Location</span>
 
           {manualParentEntry ? (
-            <Input
-              value={createParent}
-              onChange={(e) => onParentChange(e.target.value)}
-              placeholder="/home/user/projects"
-              className="h-11 text-sm font-mono"
-              disabled={isCreating}
-              spellCheck={false}
-            />
+            <div className="flex gap-2">
+              <Input
+                value={createParent}
+                onChange={(e) => onParentChange(e.target.value)}
+                placeholder="/home/user/projects"
+                className="h-11 text-sm font-mono flex-1"
+                disabled={isCreating}
+                spellCheck={false}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 px-3 shrink-0"
+                onClick={onBrowse}
+                disabled={isCreating || !onBrowse}
+                aria-label="Browse remote filesystem"
+              >
+                <FolderOpen className="size-4" />
+              </Button>
+            </div>
           ) : createParent ? (
             <div className="group flex items-center gap-2.5 rounded-md border border-border bg-background/40 h-11 min-w-0 px-3 text-sm">
               <span className="shrink-0 inline-flex items-center justify-center size-7 rounded-md border border-border/70 bg-background/50 text-muted-foreground">
