@@ -51,21 +51,21 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CREATE-01 | Phase 1 | Pending |
-| CREATE-02 | Phase 1 | Pending |
-| CREATE-03 | Phase 1 | Pending |
-| CREATE-04 | Phase 1 | Pending |
-| CREATE-05 | Phase 1 | Pending |
-| CREATE-06 | Phase 1 | Pending |
+| CREATE-01 | Phase 1 | Complete |
+| CREATE-02 | Phase 1 | Complete |
+| CREATE-03 | Phase 1 | Complete |
+| CREATE-04 | Phase 1 | Complete |
+| CREATE-05 | Phase 1 | Complete |
+| CREATE-06 | Phase 1 | Complete |
 | ADD-01 | Phase 2 | Pending |
 | ADD-02 | Phase 2 | Pending |
 | ADD-03 | Phase 2 | Pending |
 | ADD-04 | Phase 2 | Pending |
 | ADD-05 | Phase 2 | Pending |
 | ADD-06 | Phase 2 | Pending |
-| TARGET-01 | Phase 1 | Pending |
+| TARGET-01 | Phase 1 | Complete |
 | TARGET-02 | Phase 2 | Pending |
-| TARGET-03 | Phase 1 | Pending |
+| TARGET-03 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 15 total
