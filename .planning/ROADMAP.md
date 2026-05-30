@@ -35,7 +35,10 @@
 5. Manual text input still works alongside the Browse button
 6. The "Add Git Project" and "Open as Folder" buttons work correctly with browsed paths
 
-**Estimated Plans:** 1-2
+**Plans:** 1 plan
+
+Plans:
+- [ ] 02-01-PLAN.md — Extract AddServerStep component with inline RemoteFileBrowser browse, wire into AddRepoDialog
 
 ---
 
