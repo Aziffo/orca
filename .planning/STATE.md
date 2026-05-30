@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-30T12:19:59.869Z"
+last_updated: "2026-05-30T12:25:32.476Z"
 progress:
   total_phases: 2
   completed_phases: 0
@@ -16,8 +16,10 @@ progress:
 
 ## Current Position
 
+Phase: 02 (add-server-project-remote-browsing) — EXECUTING
+Plan: 1 of 1
 **Phase:** 2 — Add Server Project Remote Browsing
-**Status:** Ready to execute
+**Status:** Executing Phase 02
 **Resume file:** .planning/phases/02-add-server-project-remote-browsing/02-UI-SPEC.md
 
 ## Project Reference
@@ -25,7 +27,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-28)
 
 **Core value:** Users connected to a remote Orca Server can browse and select folders from the remote filesystem when creating or adding projects, instead of hardcoding paths.
-**Current focus:** Phase 2 — Add Server Project Remote Browsing
+**Current focus:** Phase 02 — add-server-project-remote-browsing
 
 ## Phase Status
 
