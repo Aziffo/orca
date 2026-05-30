@@ -16,9 +16,9 @@ progress:
 
 ## Current Position
 
-**Phase:** 1 — CreateStep Remote Browsing
-**Status:** Complete ✓
-**Completed:** 2026-05-28
+**Phase:** 2 — Add Server Project Remote Browsing
+**Status:** Context gathered — ready for planning
+**Resume file:** .planning/phases/02-add-server-project-remote-browsing/02-CONTEXT.md
 
 ## Project Reference
 
@@ -36,9 +36,11 @@ See: .planning/PROJECT.md (updated 2026-05-28)
 
 ## Recent Activity
 
+- 2026-05-30: Phase 2 context captured — ready for planning
+- 2026-05-30: Merged orca v1.4.35 into branch (clean, typechecks pass)
 - 2026-05-28: Phase 1 complete — CreateStep remote browsing integrated
 - 2026-05-28: Phase 1 context captured — ready for planning
 - 2026-05-28: Project initialized with 2 phases, 15 requirements
 
 ---
-*Last updated: 2026-05-28 after Phase 1 complete*
+*Last updated: 2026-05-30 after Phase 2 context gathered*
