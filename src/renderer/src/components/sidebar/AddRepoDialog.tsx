@@ -16,6 +16,7 @@ import { NestedRepoTreePreview } from '@/components/repo/NestedRepoTreePreview'
 import { track } from '@/lib/telemetry'
 import { RemoteStep, CloneStep, useRemoteRepo } from './AddRepoSteps'
 import { CreateStep, useCreateRepo } from './AddRepoCreateStep'
+import { AddServerStep } from './AddRepoServerStep'
 import { getProjectAddedPrimaryBranchName, SetupStep } from './AddRepoSetupStep'
 import { getDefaultCloneParent } from './clone-defaults'
 import { callRuntimeRpc, getActiveRuntimeTarget } from '@/runtime/runtime-rpc-client'
@@ -778,74 +779,25 @@ const AddRepoDialog = React.memo(function AddRepoDialog() {
         </div>
 
         {step === 'add' && isRuntimeEnvironmentActive ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>Add a server project</DialogTitle>
-              <DialogDescription>
-                Add a Git repository or folder that already exists on the selected runtime server.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-3 pt-2">
-              <div className="space-y-1">
-                <label
-                  htmlFor="server-project-path"
-                  className="text-[11px] font-medium text-muted-foreground block"
-                >
-                  Server path
-                </label>
-                <Input
-                  id="server-project-path"
-                  value={serverPath}
-                  onChange={(event) => setServerPath(event.target.value)}
-                  placeholder="/home/user/project"
-                  className="h-11 text-sm font-mono"
-                  disabled={isAddingServerPath}
-                  autoFocus
-                  spellCheck={false}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  onClick={() => void handleAddServerPath('git')}
-                  disabled={!serverPath.trim() || isAddingServerPath}
-                  className="h-10"
-                >
-                  Add Git Project
-                </Button>
-                <Button
-                  onClick={() => void handleAddServerPath('folder')}
-                  disabled={!serverPath.trim() || isAddingServerPath}
-                  variant="outline"
-                  className="h-10"
-                >
-                  Open as Folder
-                </Button>
-              </div>
-              <div className="flex items-center justify-center gap-4 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCloneError(null)
-                    setStep('clone')
-                  }}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  Clone into server path
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateError(null)
-                    setStep('create')
-                  }}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  Create on server
-                </button>
-              </div>
-            </div>
-          </>
+          <AddServerStep
+            serverPath={serverPath}
+            isAddingServerPath={isAddingServerPath}
+            browsing={browsing}
+            onBrowse={() => setBrowsing(true)}
+            onCancelBrowse={() => setBrowsing(false)}
+            browseFn={browseRemoteFn}
+            onServerPathChange={setServerPath}
+            onAddGit={() => void handleAddServerPath('git')}
+            onAddFolder={() => void handleAddServerPath('folder')}
+            onGoToClone={() => {
+              setCloneError(null)
+              setStep('clone')
+            }}
+            onGoToCreate={() => {
+              setCreateError(null)
+              setStep('create')
+            }}
+          />
         ) : step === 'add' ? (
           <>
             <DialogHeader>
